@@ -145,9 +145,12 @@ function pairRow(p: PairStats, i: number, ch: Changes, bank: number): string {
     + `<td align="right">${p.minOrderUsdt === null ? '—' : `${p.minOrderUsdt}${NBSP}$`}</td></tr>`;
 }
 
+/** Формирует таблицу пар отчёта из GroupStats: количество счетов определяется
+ * текущим составом, поэтому заголовок не фиксирует прежние 12 ботов.
+ */
 function pairsSection(input: ReportInput, ch: Changes): string[] {
   const { stats, kind } = input;
-  const head = `<tr><th>#</th><th>Пара</th><th>Счёт 12 ботов</th><th>С начала</th><th>${periodHead(kind)}</th><th>Годовых</th><th>Лучшая</th><th>Мин. ордер</th></tr>`;
+  const head = `<tr><th>#</th><th>Пара</th><th>Счёт ботов</th><th>С начала</th><th>${periodHead(kind)}</th><th>Годовых</th><th>Лучшая</th><th>Мин. ордер</th></tr>`;
   const pairs = stats.pairs;
   const out = [
     `<h3>Пары: топ-${Math.min(TOP_PAIRS, pairs.length)} из ${pairs.length}</h3>`,
@@ -232,9 +235,7 @@ export function reportRichHtml(input: ReportInput): string {
     + ` · <b>${apr(t.aprPct, stats.bankRatePct)}</b> годовых при вкладе ${stats.bankRatePct}${NBSP}%</p>`);
 
   if (input.hasPhoto) {
-    parts.push(`<figure><img src="tg://photo?id=${PHOTO_ID}"/><figcaption>${multi
-      ? 'Заработок с начала: по стратегиям (сумма по всем парам) и по лучшим и худшим парам'
-      : `Цена ${esc(stats.baseAsset)} за сутки: ▲ покупки, ▼ продажи ботов. Ниже — заработок каждого бота`}</figcaption></figure>`);
+    parts.push(`<figure><img src="tg://photo?id=${PHOTO_ID}"/><figcaption>Три самых прибыльных отдельных бота: цена, входы и выходы. Окно расширяется до последнего входа, максимум 30 дней. Суммы приведены к старту 1 000 ₽; годовые — пересчёт текущей доходности.</figcaption></figure>`);
   }
 
   parts.push(kind === 'day' ? '<h2>Стратегии</h2>' : '<h3>Стратегии</h3>');

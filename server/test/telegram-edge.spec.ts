@@ -85,7 +85,7 @@ describe('отчёт: редкие ветки', () => {
     expect(html).toContain('— в панели');
     expect(html).toContain('<i>вход</i>');
     expect(html).toContain('сделка минимальным ордером биржи');
-    expect(html).toContain('по стратегиям (сумма по всем парам)');
+    expect(html).toContain('Три самых прибыльных отдельных бота');
     expect(chartSections(MANY, null)[1]!.title).toBe('Пары: 8 лучших и 4 худших');
     expect(reportClassic(input({ stats: MANY })).text).toContain('<pre>');
   });

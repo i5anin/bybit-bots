@@ -201,6 +201,16 @@ describe('тик движка', () => {
 });
 
 describe('остановка движка', () => {
+  it('не перезаписывает прежние счета при смене набора стратегий', async () => {
+    const first = await setup({ SYMBOL: 'AUSDT' });
+    await first.e.init(['AUSDT'], LOT, [flip]);
+    await first.e.tick();
+    await first.e.beforeApplicationShutdown();
+    const before = await readFile(first.store.file, 'utf8');
+    const again = new EngineService(first.config, fakeBybit() as never, first.store, first.log);
+    await expect(again.init(['AUSDT'], LOT)).rejects.toThrow('Состав стратегий изменился');
+    expect(await readFile(first.store.file, 'utf8')).toBe(before);
+  });
   it('до старта просто выходит, а ошибку записи состояния пишет в лог', async () => {
     const idle = await setup({ SYMBOL: 'AUSDT' });
     await idle.e.beforeApplicationShutdown();

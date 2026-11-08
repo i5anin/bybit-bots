@@ -6,10 +6,11 @@ import { bollingerBands, macd, meanReversion, rsi, stochastic } from './oscillat
 import { grid, martingaleLite } from './stateful.js';
 import { donchianBreakout, emaRibbon } from './trend.js';
 
-// Порядок важен: он же порядок ботов в цикле, и мета-бот считает их число
-// в своём имени («Авто-выбор лучшей (15)»), по которому восстанавливается.
-// Grid не включена: рядом с Martingale-lite она ничего не добавляет.
-export const ACTIVE_STRATEGIES: readonly StrategyFactory[] = [
+// Аудит 01.11.2026: три кандидата с потенциалом, не гарантия прибыли.
+// Архивные реализации остаются доступны для воспроизводимых исследований.
+export const ACTIVE_STRATEGIES: readonly StrategyFactory[] = [rsi, donchianBreakout, emaRibbon];
+
+export const RESEARCH_STRATEGIES: readonly StrategyFactory[] = [
   smaCrossover,
   emaCrossover,
   rsi,
@@ -27,4 +28,4 @@ export const ACTIVE_STRATEGIES: readonly StrategyFactory[] = [
   longTermHolder,
 ];
 
-export const ALL_STRATEGIES: readonly StrategyFactory[] = [...ACTIVE_STRATEGIES, grid];
+export const ALL_STRATEGIES: readonly StrategyFactory[] = [...RESEARCH_STRATEGIES, grid];

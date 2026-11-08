@@ -1,5 +1,5 @@
 import { Bot } from '../trading/bot.js';
-import { ACTIVE_STRATEGIES } from '../trading/strategies/index.js';
+import { RESEARCH_STRATEGIES } from '../trading/strategies/index.js';
 import type { Candle, Costs, LotRules, StrategyFactory } from '../trading/types.js';
 import { runBacktest } from './backtest.js';
 
@@ -102,7 +102,7 @@ function selectCandidate(markets: readonly MarketHistory[], at: number, balance:
 }
 
 /** Испытывает один общий счёт: 60 дней прошлого → выбор → 30 дней торговли.
- * Использует Bot/Ledger и все ACTIVE_STRATEGIES; отдельные виртуальные счета
+ * Использует Bot/Ledger и архивные RESEARCH_STRATEGIES; отдельные виртуальные счета
  * существуют только внутри обучения, прибыль между ними не суммируется.
  * Исполнение на открытии следующей часовой свечи, ликвидация позиции в конце
  * периода с издержками; при отсутствии кандидата деньги сохраняются.
@@ -113,7 +113,7 @@ function selectCandidate(markets: readonly MarketHistory[], at: number, balance:
  */
 export function runSingleAccount(markets: readonly MarketHistory[], from: number, to: number,
   options: SingleAccountOptions = SINGLE_ACCOUNT_DEFAULTS,
-  strategyFactories: readonly StrategyFactory[] = ACTIVE_STRATEGIES): SingleAccountResult {
+  strategyFactories: readonly StrategyFactory[] = RESEARCH_STRATEGIES): SingleAccountResult {
   if (!(options.startRub > 0 && options.rubPerUsdt > 0 && options.trainDays >= 1
     && options.tradeDays >= 1 && options.stopLossPct > 0 && options.maxTrainingDrawdownPct > 0
     && options.minClosedTrades >= 1 && options.feePct >= 0 && options.slippagePct >= 0

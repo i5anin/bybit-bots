@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { ema, rsi, sma, stdDev } from '../src/trading/indicators.js';
 import { efficiencyRatio } from '../src/trading/strategies/adaptive-regime.js';
-import { ACTIVE_STRATEGIES, ALL_STRATEGIES } from '../src/trading/strategies/index.js';
-import { stochastic } from '../src/trading/strategies/oscillators.js';
+import { ACTIVE_STRATEGIES, ALL_STRATEGIES, RESEARCH_STRATEGIES } from '../src/trading/strategies/index.js';
+import { rsi as rsiStrategy, stochastic } from '../src/trading/strategies/oscillators.js';
 import { martingaleLite } from '../src/trading/strategies/stateful.js';
-import { emaRibbon } from '../src/trading/strategies/trend.js';
+import { donchianBreakout, emaRibbon } from '../src/trading/strategies/trend.js';
 import type { Candle } from '../src/trading/types.js';
 
 const series = (closes: number[]): Candle[] => closes.map((close, i) => ({
@@ -12,6 +12,13 @@ const series = (closes: number[]): Candle[] => closes.map((close, i) => ({
 }));
 
 describe('indicators', () => {
+  it('keeps a flat RSI neutral and rejects invalid periods and data', () => {
+    expect(rsi(Array(15).fill(100))).toBe(50);
+    expect(rsiStrategy().signal(series(Array(15).fill(100)))).toBe('hold');
+    expect(rsi([1, 2], 0)).toBeNull();
+    expect(rsi(Array(20).fill(100), 1.5)).toBeNull();
+    expect(rsi([...Array(14).fill(100), NaN])).toBeNull();
+  });
   it('sma and ema need enough values', () => {
     expect(sma([1, 2], 3)).toBeNull();
     expect(ema([1, 2], 3)).toBeNull();
@@ -99,8 +106,13 @@ describe('Martingale-lite', () => {
 });
 
 describe('strategy registry', () => {
-  it('keeps the fifteen active strategies in the order the saved state expects', () => {
+  it('enables exactly the three audited candidates', () => {
     expect(ACTIVE_STRATEGIES.map(f => f().name)).toEqual([
+      'RSI (14, 30/70)', 'Donchian Breakout (20)', 'EMA Ribbon (5/10/15/20/25)',
+    ]);
+  });
+  it('keeps all fifteen archived strategies for reproducible research', () => {
+    expect(RESEARCH_STRATEGIES.map(f => f().name)).toEqual([
       'SMA Crossover (10/30)',
       'EMA Crossover (9/21)',
       'RSI (14, 30/70)',

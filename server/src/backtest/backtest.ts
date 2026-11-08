@@ -13,6 +13,7 @@ export interface BacktestOptions {
   window?: number; // сколько закрытых свечей видит стратегия, как в движке
   metaWindow: number; // окно «Авто-выбора» в свечах этого таймфрейма
   stopLossPct?: number;
+  includeMeta?: boolean; // только для явного сравнения с архивным авто-выбором
 }
 
 export interface StrategyResult {
@@ -36,14 +37,20 @@ export interface BacktestResult {
   strategies: StrategyResult[];
 }
 
+/** Проверяет переданные фабрики через те же Bot/Ledger, что и движок.
+ * Используется CLI и single-account; сигнал по прошлым свечам, исполнение
+ * по следующему открытию. Архивный MetaBot добавляется только явно,
+ * чтобы стандартная проверка трёх стратегий не создавала четвёртый счёт.
+ */
 export function runBacktest(candles: readonly Candle[], factories: readonly StrategyFactory[], opts: BacktestOptions): BacktestResult {
   const window = opts.window ?? 100;
   if (candles.length <= window + 10) throw new Error(`мало истории: ${candles.length} свечей`);
   const { startBalance, costs } = opts;
 
   const bots = factories.map(f => new Bot(f(), { startBalance, costs, stopLossPct: opts.stopLossPct }));
-  const meta = new MetaBot([...bots], { startBalance, costs, windowCandles: opts.metaWindow });
-  const all = [...bots, meta];
+  const all = opts.includeMeta
+    ? [...bots, new MetaBot([...bots], { startBalance, costs, windowCandles: opts.metaWindow })]
+    : bots;
   const split = window + Math.floor((candles.length - window) * 2 / 3);
   const atSplit = new Map<string, number>();
   const peak = new Map<string, number>();

@@ -134,7 +134,7 @@ describe('data freshness', () => {
 
   it('treats the candle as closed when the stream says so a moment before its end', async () => {
     const { e } = await engine(0);
-    const before = e.state()!.bots['SMA Crossover (10/30)']!.lastSignalCandle!;
+    const before = e.state()!.bots['RSI (14, 30/70)']!.lastSignalCandle!;
     // Свеча, которая формально закончится через 30 мс: без подсказки потока она открыта.
     const end = before + 2 * 300_000;
     const bybit = (e as unknown as { bybit: { klines: () => Promise<Candle[]> } }).bybit;
@@ -147,7 +147,7 @@ describe('data freshness', () => {
     vi.spyOn(Date, 'now').mockReturnValue(end - 30);
     await e.tick('поток', end);
     vi.restoreAllMocks();
-    expect(e.state()!.bots['SMA Crossover (10/30)']!.lastSignalCandle).toBe(end - 300_000);
+    expect(e.state()!.bots['RSI (14, 30/70)']!.lastSignalCandle).toBe(end - 300_000);
   });
 
   it('skips the tick when the exchange returns data older than one candle', async () => {

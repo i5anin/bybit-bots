@@ -42,7 +42,7 @@ watch(() => props.symbol, () => { detail.value = null; void load(); });
     <div class="cards">
       <div class="card"><div class="k">Цена</div><div class="v">{{ detail.pair.price === null ? '—' : `${price(detail.pair.price)} $` }}</div></div>
       <div class="card">
-        <div class="k">12 ботов пары</div>
+        <div class="k">Ботов пары: {{ detail.bots.length }}</div>
         <div class="v" :class="detail.pair.pnlRub > 0 ? 'up' : detail.pair.pnlRub < 0 ? 'down' : ''">{{ rub(detail.pair.pnlRub, true) }}</div>
         <div class="k">{{ rub(detail.pair.equityRub) }} из {{ rub(detail.pair.investedRub) }}</div>
       </div>

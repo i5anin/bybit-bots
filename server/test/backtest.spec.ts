@@ -58,14 +58,22 @@ describe('runBacktest', () => {
     return { time: i * 3_600_000, open: p, high: p * 1.003, low: p * 0.997, close: p, volume: 1 };
   });
 
-  it('runs every strategy plus the meta bot with real costs', () => {
+  it('runs exactly the selected three strategies with real costs', () => {
     const r = runBacktest(candles, ACTIVE_STRATEGIES, { startBalance: 11.98, costs: COSTS, metaWindow: 24 });
-    expect(r.strategies).toHaveLength(16);
-    expect(r.strategies.some(s => s.name.startsWith('Авто-выбор'))).toBe(true);
+    expect(r.strategies).toHaveLength(3);
+    expect(r.strategies.some(s => s.name.startsWith('Авто-выбор'))).toBe(false);
     expect(r.strategies.every(s => s.feesPct >= 0 && s.maxDrawdownPct >= 0)).toBe(true);
     expect(r.strategies.find(s => s.trades > 0)!.feesPct).toBeGreaterThan(0);
     const sorted = [...r.strategies].sort((a, b) => b.pnlPct - a.pnlPct);
     expect(r.strategies).toEqual(sorted);
+  });
+
+  it('includes the archived meta bot only when requested', () => {
+    const r = runBacktest(candles, ACTIVE_STRATEGIES, {
+      startBalance: 11.98, costs: COSTS, metaWindow: 24, includeMeta: true,
+    });
+    expect(r.strategies).toHaveLength(4);
+    expect(r.strategies.some(s => s.name === 'Авто-выбор лучшей (3)')).toBe(true);
   });
 
   it('compares with holding one lot from the first decision to the end', () => {

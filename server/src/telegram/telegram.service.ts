@@ -9,10 +9,10 @@ import { rankVolatility } from '../market/volatility.js';
 import { RatesService } from '../stats/rates.service.js';
 import { StatsService } from '../stats/stats.service.js';
 import { EngineService, type TradeEvent } from '../trading/engine.service.js';
-import { priceLabel, renderChartPng } from './chart.js';
+import { buildTopBotsChart } from './top-bots-chart.js';
 import { PairChartService } from '../stats/pair-chart.service.js';
 import {
-  chartSections, esc, pairClassic, pairRichHtml, pct, reportClassic, reportRichHtml, rub, tradeClassic, tradeRichHtml,
+  esc, pairClassic, pairRichHtml, pct, reportClassic, reportRichHtml, rub, tradeClassic, tradeRichHtml,
   type ReportInput, type ReportKind,
 } from './report.js';
 import { TelegramApi, type Update } from './telegram-api.js';
@@ -167,7 +167,10 @@ export class TelegramService implements OnApplicationBootstrap, OnApplicationShu
     await writeFile(this.seenFile, JSON.stringify(seen, null, 2));
   }
 
-  // Собирает отчёт: текст, запасной текст и картинку (если удалось нарисовать).
+  /** Собирает регулярный отчёт и /now: текст, запасной HTML и графики топ-3
+   * отдельных счетов. Полная история сделок передаётся buildTopBotsChart,
+   * поэтому отметки не смешиваются между стратегиями одной пары.
+   */
   async buildReport(kind: ReportKind, seen: Seen, now: Date, step: (text: string) => Promise<void> = async () => {}) {
     await step('Беру счета ботов');
     const [stats, trades] = await Promise.all([this.stats.stats(now.getTime()), this.stats.allTrades()]);
@@ -199,27 +202,11 @@ export class TelegramService implements OnApplicationBootstrap, OnApplicationShu
       volatility: multi ? [] : rankVolatility(tickers),
     };
 
-    await step('Рисую график');
+    await step('Рисую графики трёх лучших ботов');
     let photo: Buffer | null = null;
     try {
-      const dayAgo = new Date(now.getTime() - 24 * HOUR_MS).toISOString();
-      const t = stats.totals;
-      const what = kind === 'day' ? 'итог дня' : kind === 'hour' ? `итоги часа ${String(now.getHours()).padStart(2, '0')}:00` : 'сейчас';
-      photo = renderChartPng({
-        title: multi ? `${stats.symbols.length} пар × ${stats.strategies.length} стратегий · ${what}` : `${stats.symbol} · ${what}`,
-        subtitle: [
-          !multi && stats.price ? `цена ${priceLabel(stats.price)} $` : '',
-          `все ${t.bots}: ${rub(t.equityRub)} из ${rub(t.investedRub)}`,
-          t.aprPct === null ? '' : `${pct(t.aprPct, 1)} годовых, вклад ${stats.bankRatePct} %`,
-        ].filter(Boolean).join(' · ').replace(/\u00a0/g, ' '),
-        prices: multi ? undefined : candles.map(c => ({ time: c.time, price: c.close })),
-        trades: multi ? undefined : trades.filter(x => x.time > dayAgo).map(x => ({
-          time: Date.parse(x.time), price: Number(x.price), side: x.side === 'buy' ? 'buy' as const : 'sell' as const,
-        })),
-        sections: chartSections(stats, input.prevRub),
-        periodLabel: kind === 'day' ? 'за сутки' : kind === 'hour' ? 'за час' : 'с отчёта',
-      });
-      input.hasPhoto = true;
+      photo = await buildTopBotsChart(stats, trades, this.bybit, now.getTime());
+      input.hasPhoto = photo !== null;
     } catch (err) {
       this.logger.warn(`график не нарисован: ${(err as Error).message}`);
     }

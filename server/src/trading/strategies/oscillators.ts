@@ -1,11 +1,18 @@
 import { closes, emaSeries, rsi as rsiValue, sma, stdDev } from '../indicators.js';
 import type { Strategy } from '../types.js';
+import { validWindow } from './valid-window.js';
 
+/** Возврат к среднему для Bot: RSI Катлера 14 и пороги 30/70.
+ * Имя и пороги сохранены; неверные последние 15 свечей запрещают сигнал.
+ */
 export function rsi(): Strategy {
   return {
     name: 'RSI (14, 30/70)',
+    /** Проверяет последние 15 свечей перед расчётом rsiValue; неверные данные дают hold. */
     signal(candles) {
-      const value = rsiValue(closes(candles), 14);
+      const recent = candles.slice(-15);
+      if (!validWindow(recent, 15)) return 'hold';
+      const value = rsiValue(closes(recent), 14);
       if (value == null) return 'hold';
       if (value < 30) return 'buy';
       if (value > 70) return 'sell';

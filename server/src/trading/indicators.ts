@@ -32,10 +32,15 @@ export function emaSeries(values: readonly number[], period: number): number[] {
   return out;
 }
 
-// RSI по простым средним (вариант Катлера), а не по сглаживанию Уайлдера.
+/** RSI Катлера для rsi из oscillators.ts: последние period изменений.
+ * Плоское окно возвращает нейтральные 50 вместо ложной перекупленности 100.
+ * Неверный период или нечисловые значения возвращают null, запрещая сигнал.
+ * Формула не заменяется сглаживанием Уайлдера.
+ */
 export function rsi(values: readonly number[], period = 14): number | null {
-  if (values.length < period + 1) return null;
+  if (!Number.isInteger(period) || period < 1 || values.length < period + 1) return null;
   const slice = values.slice(-(period + 1));
+  if (!slice.every(Number.isFinite)) return null;
   let gains = 0;
   let losses = 0;
   for (let i = 1; i < slice.length; i++) {
@@ -45,6 +50,7 @@ export function rsi(values: readonly number[], period = 14): number | null {
   }
   const avgGain = gains / period;
   const avgLoss = losses / period;
+  if (gains === 0 && losses === 0) return 50;
   if (avgLoss === 0) return 100;
   const rs = avgGain / avgLoss;
   return 100 - 100 / (1 + rs);

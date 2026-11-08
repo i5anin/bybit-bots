@@ -7,7 +7,6 @@ import { STATE_VERSION, StateStore } from '../storage/state-store.js';
 import { formatDuration } from '../storage/time.js';
 import { TradeLog, type EquityEntry } from '../storage/trade-log.js';
 import { Bot } from './bot.js';
-import { MetaBot, metaName } from './meta-bot.js';
 import { ACTIVE_STRATEGIES } from './strategies/index.js';
 import type { Candle, Costs, EngineState, FeedStatus, LotRules, StrategyFactory, Trader } from './types.js';
 
@@ -26,7 +25,7 @@ export interface TradeEvent {
 
 export type TradeListener = (event: TradeEvent) => void;
 
-// Одна пара: свои 11 стратегий и свой «Авто-выбор», у каждого свой счёт.
+// Одна пара: три отобранные стратегии, у каждой свой счёт.
 export interface Market {
   symbol: string;
   bots: Trader[];
@@ -157,6 +156,11 @@ export class EngineService implements OnApplicationBootstrap, BeforeApplicationS
     }
   }
 
+  /** Создаёт счета выбранных стратегий после получения правил лота в start.
+   * Восстанавливает совместимые снимки через StateStore; автоматический
+   * мета-бот исключён из состава, поэтому на пару приходится ровно три счёта.
+   * При смене состава развёртывание требует отдельной архивированной сессии.
+   */
   async init(symbols: readonly string[], lots: Map<string, LotRules> | LotRules, factories: readonly StrategyFactory[] = ACTIVE_STRATEGIES): Promise<void> {
     const c = this.config;
     this.runStartedAt = Date.now();
@@ -164,6 +168,16 @@ export class EngineService implements OnApplicationBootstrap, BeforeApplicationS
 
     const saved = await this.store.load();
     const restored = saved && this.isCompatible(saved, symbols) ? saved : null;
+    if (restored) {
+      const expected = symbols.flatMap(symbol => factories.map(factory =>
+        botKey(symbol, factory().name, this.multi))).sort();
+      const existing = Object.keys(restored.bots).sort();
+      // Нельзя молча исключить прежние счета из следующего state.json:
+      // их открытые позиции и история должны остаться в архиве старой сессии.
+      if (expected.length !== existing.length || expected.some((key, i) => key !== existing[i])) {
+        throw new Error('Состав стратегий изменился. Архивируйте прежнюю сессию перед запуском нового набора.');
+      }
+    }
     if (saved && !restored) {
       this.logger.warn('Параметры запуска изменились — прежние результаты не применимы, счёт начат заново.');
     }
@@ -194,14 +208,6 @@ export class EngineService implements OnApplicationBootstrap, BeforeApplicationS
           costs,
         });
       });
-      // Мета-бот идёт последним: решает уже по обновлённым позициям остальных.
-      bots.push(new MetaBot([...bots], {
-        startBalance: c.startBalance,
-        snapshot: restored?.bots?.[botKey(symbol, metaName(bots.length), multi)] ?? null,
-        costs,
-        windowCandles: c.metaWindowCandles,
-        switchMarginPct: c.metaSwitchMarginPct,
-      }));
       return { symbol, bots, lastDecided: null, price: null };
     });
 
