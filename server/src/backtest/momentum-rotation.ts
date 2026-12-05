@@ -108,7 +108,10 @@ export function simulateRotation(markets: readonly MarketHistory[], from: number
     open = null;
   }
 
-  /** Учитывает просадку всего счёта, включая свободные деньги и комиссию закрытия. */
+  /** Учитывает просадку переданной оценки счёта вместе со свободными деньгами.
+   * Открытая позиция оценивается по рыночной цене без будущих издержек выхода;
+   * фактическая комиссия продажи входит в оценку после закрытия позиции.
+   */
   function mark(equity: number): void {
     peak = Math.max(peak, equity);
     riskPeak = Math.max(riskPeak, equity);

@@ -65,6 +65,21 @@ describe('patient account with finite averaging', () => {
     expect(r.openPositions).toHaveLength(1);
   });
 
+  it('skips averaging after a gap up and preserves the purchase slot for a lower price', () => {
+    const m = market();
+    const firstHour = 22 * 24;
+    Object.assign(m.candles[firstHour]!, { close: 100, low: 100 });
+    Object.assign(m.candles[firstHour + 1]!, { open: 130, high: 130, close: 100, low: 100 });
+    priceAfter(m, firstHour + 2, 100);
+    const r = simulatePatientAccount([m], 22 * DAY, 22 * DAY + 4 * HOUR);
+    const buys = r.operations.filter(operation => operation.side === 'buy');
+    expect(buys.map(operation => ({ time: operation.time, price: operation.price }))).toEqual([
+      { time: 22 * DAY, price: 122 },
+      { time: 22 * DAY + 2 * HOUR, price: 100 },
+    ]);
+    expect(r.openPositions[0]!.buys).toBe(2);
+  });
+
   it('rejects invalid data, duplicate accounts and impossible minimum orders', () => {
     const a = market();
     expect(() => simulatePatientAccount([a, a], 22 * DAY, 40 * DAY)).toThrow();
